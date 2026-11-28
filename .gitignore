@@ -1,0 +1,8 @@
+auth_info/
+logs/
+.bot.pid
+.env
+.env.*
+!.env.example
+node_modules/
+.DS_Store

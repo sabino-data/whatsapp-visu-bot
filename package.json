@@ -1,0 +1,22 @@
+{
+  "name": "whatsapp-visu-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bot independente para transformar texto citado em View Once com Baileys.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "start:bg": "bash scripts/start.sh",
+    "stop": "bash scripts/stop.sh",
+    "restart": "bash scripts/restart.sh",
+    "test": "node --test tests/**/*.test.mjs"
+  },
+  "dependencies": {
+    "@rennzsync/baileys": "10.7.4",
+    "pino": "9.6.0",
+    "qrcode-terminal": "0.12.0"
+  }
+}
