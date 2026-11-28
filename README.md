@@ -15,9 +15,10 @@ npm install
 npm start
 ```
 
-4. Na primeira execução, escaneie o QR Code exibido no terminal pelo WhatsApp em **Configurações > Dispositivos conectados > Conectar dispositivo**.
-5. Depois da conexão, pressione `Ctrl+C` para parar o processo. O diretório `auth_info/` permanece no armazenamento do Codespace e não é enviado ao GitHub.
-6. Para iniciar novamente:
+4. O Codespace encaminhará a porta `3000`. Abra o link/aba **Open in Browser** da porta `3000` para acessar o painel web. Ele mostra o QR Code e permite informar DDI, DDD e número para solicitar o código de pareamento.
+5. Na primeira execução, escaneie o QR Code pelo WhatsApp em **Configurações > Dispositivos conectados > Conectar dispositivo**. Como alternativa, solicite o código na página e use **Conectar com número de telefone** no WhatsApp.
+6. Depois da conexão, pressione `Ctrl+C` para parar o processo. O diretório `auth_info/` permanece no armazenamento do Codespace e não é enviado ao GitHub.
+7. Para iniciar novamente:
 
 ```bash
 npm start
@@ -32,6 +33,8 @@ npm run restart
 ```
 
 O arquivo de log fica em `logs/bot.log`.
+
+O link do painel só funciona enquanto o Codespace e o processo do bot estiverem ativos. Não compartilhe esse link, pois ele permite solicitar o pareamento da sessão.
 
 ## Regras do comando
 

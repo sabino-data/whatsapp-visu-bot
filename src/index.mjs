@@ -9,6 +9,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getQuotedText, getText, isPrivateUserChat } from './message-utils.mjs';
+import { startWebServer } from './web-server.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const AUTH_DIR = process.env.AUTH_DIR || resolve(ROOT, 'auth_info');
@@ -16,6 +17,13 @@ const LOG_LEVEL = process.env.LOG_LEVEL || 'info';
 const logger = pino({ level: LOG_LEVEL });
 
 let stopping = false;
+let activeSock = null;
+const webState = {
+  status: 'iniciando',
+  connected: false,
+  qr: null,
+  pairingCode: null
+};
 
 async function handleMessage(sock, msg) {
   const jid = msg.key?.remoteJid;
@@ -49,25 +57,37 @@ async function connect() {
     syncFullHistory: false,
     logger
   });
+  activeSock = sock;
+  webState.status = 'aguardando conexão';
+  webState.connected = false;
+  webState.pairingCode = null;
 
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
     if (qr) {
+      webState.qr = qr;
+      webState.status = 'aguardando QR Code';
       console.log('\nEscaneie este QR Code no WhatsApp > Dispositivos conectados:\n');
       qrcode.generate(qr, { small: true });
     }
 
     if (connection === 'open') {
+      webState.qr = null;
+      webState.status = 'conectado';
+      webState.connected = true;
       console.log('WhatsApp conectado. auth_info está sendo mantido em:', AUTH_DIR);
     }
 
     if (connection === 'close' && !stopping) {
+      webState.connected = false;
+      webState.status = 'conexão encerrada; reconectando';
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
       if (shouldReconnect) {
         logger.warn({ statusCode }, 'Conexão encerrada; reconectando em 3 segundos');
         setTimeout(() => connect().catch((error) => logger.error(error)), 3000);
       } else {
+        webState.status = 'sessão desconectada; novo QR necessário';
         logger.error('Sessão desconectada pelo WhatsApp; será necessário novo QR Code');
       }
     }
@@ -91,6 +111,18 @@ process.once('SIGINT', () => { stopping = true; process.exit(0); });
 process.once('SIGTERM', () => { stopping = true; process.exit(0); });
 
 mkdirSync(AUTH_DIR, { recursive: true });
+startWebServer(
+  () => ({ ...webState }),
+  async (phoneNumber) => {
+    if (!activeSock || webState.connected) {
+      throw new Error('O WhatsApp já está conectado ou o socket ainda não está pronto.');
+    }
+    const code = await activeSock.requestPairingCode(phoneNumber);
+    webState.pairingCode = code;
+    webState.status = 'código de pareamento gerado';
+    return code;
+  }
+);
 connect().catch((error) => {
   logger.fatal({ error }, 'Falha ao iniciar o bot');
   process.exitCode = 1;
